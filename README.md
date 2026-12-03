@@ -1,4 +1,4 @@
-## Śluby w Poznaniu – sezonowość
+## Śluby w Poznaniu i ruch pasażerski na lotnisku Poznań-Ławica – sezonowość
 
 Grafika pokazuje miesięczne i roczne zmiany (od 2022 r.) w danych o:
 - ślubach w Poznaniu,
