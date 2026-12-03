@@ -108,10 +108,14 @@
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
 <script>
 // ===== Ustawienia (zmieniaj tutaj) =====
-const TEMAT = "sluby";
-const SERIA = "poza_usc";
+const PLIK = "dane/sluby.csv";   // plik z danymi (separator ;), uzupełniany co miesiąc
+const SERIA = "poza_usc";        // kolumna z pliku pokazywana na wykresie
 const SEZON = [6, 9];          // czerwiec–wrzesień: zaznaczone tło i wyliczany udział
-const NBSP = " ";
+const ROK_WYROZNIONY = null;   // null = ostatni rok w danych; wpisz np. 2026, żeby w styczniu 2027 nadal wyróżniać 2026
+const AUTOR = "Klaudia Stano | jezykdanych.pl";
+const RYS = 1600, PRZERWA = 800;   // animacja: czas rysowania jednego roku i pauza po nim (ms)
+const NBSP = "\u00a0";
+const MIESIACE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 const MIES_KROTKO = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
 const MIES_PELNE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
@@ -137,19 +141,25 @@ function skaluj() {
 }
 new ResizeObserver(skaluj).observe(ramka);
 
-d3.json("data.json").then(dane => {
-  const rekordy = dane[TEMAT].filter(d => d.seria === SERIA);
-  const lata = [...new Set(rekordy.map(d => d.rok))].sort();
-  const biezacy = lata[lata.length - 1];
+d3.text(PLIK).then(tekst => {
+  // CSV z Excela: średnik jako separator, możliwy znak BOM na początku; puste komórki są pomijane
+  const rekordy = d3.dsvFormat(";").parse(tekst.replace(/^\uFEFF/, ""))
+    .filter(w => (w[SERIA] ?? "").trim() !== "")
+    .map(w => ({ rok: +w.rok, miesiac: +w.miesiac, wartosc: +w[SERIA].replace(/\s/g, "") }));
+  const biezacy = ROK_WYROZNIONY ?? d3.max(rekordy, d => d.rok);
+  const lata = [...new Set(rekordy.map(d => d.rok))].filter(r => r <= biezacy).sort();
   const poprzednie = lata.slice(0, -1);
   const wartosc = new Map(rekordy.map(d => [`${d.rok}-${d.miesiac}`, d.wartosc]));
   const v = (r, m) => wartosc.get(`${r}-${m}`);
+  const sumaRoku = (r, mies = MIESIACE) => d3.sum(mies, m => v(r, m) ?? 0);
   const ostatniM = d3.max(rekordy.filter(d => d.rok === biezacy), d => d.miesiac);
+  const sezonowe = MIESIACE.filter(m => m >= SEZON[0] && m <= SEZON[1]);
+  const sezOd = `od${NBSP}${MIES_DOPELNIACZ[SEZON[0] - 1]}`, sezDo = `do${NBSP}${MIES_DOPELNIACZ[SEZON[1] - 1]}`;
 
   // Udział sezonu – tylko pełne lata (wylicza się samo po aktualizacji)
-  const pelne = poprzednie.filter(r => d3.range(1, 13).every(m => v(r, m) !== undefined));
-  const suma = d3.sum(pelne, r => d3.sum(d3.range(1, 13), m => v(r, m)));
-  const sumaSezon = d3.sum(pelne, r => d3.sum(d3.range(SEZON[0], SEZON[1] + 1), m => v(r, m)));
+  const pelne = poprzednie.filter(r => MIESIACE.every(m => v(r, m) !== undefined));
+  const suma = d3.sum(pelne, r => sumaRoku(r));
+  const sumaSezon = d3.sum(pelne, r => sumaRoku(r, sezonowe));
   const udzial = Math.round(100 * sumaSezon / suma);
   const zakres = `${pelne[0]}–${pelne[pelne.length - 1]}`;
 
@@ -159,17 +169,16 @@ d3.json("data.json").then(dane => {
   document.getElementById("leg-biezacy").textContent = `${biezacy} (dane do${NBSP}${MIES_DOPELNIACZ[ostatniM - 1]})`;
   document.getElementById("leg-poprzednie").textContent = `lata ${poprzednie[0]}–${poprzednie[poprzednie.length - 1]}`;
   document.getElementById("zrodlo").innerHTML =
-    `Źródło danych: Urząd Stanu Cywilnego w${NBSP}Poznaniu<br>Opracowanie: Klaudia Stano | jezykdanych.pl`;
+    `Źródło danych: Urząd Stanu Cywilnego w${NBSP}Poznaniu<br>Opracowanie: ${AUTOR}`;
 
   // ===== Wykres =====
   const kont = document.getElementById("wykres");
   const W = 952, H = kont.clientHeight || 760;
   const m = { top: 30, right: 20, bottom: 64, left: 70 };
   const w = W - m.left - m.right, h = H - m.top - m.bottom;
-  const x = d3.scalePoint().domain(d3.range(1, 13)).range([0, w]).padding(0.3);
-  const yMax = d3.max(rekordy, d => d.wartosc);
-  const zapas = 0;
-  const y = d3.scaleLinear().domain([0, Math.max(10, Math.ceil(yMax / 10) * 10 + zapas)]).range([h, 0]);
+  const x = d3.scalePoint().domain(MIESIACE).range([0, w]).padding(0.3);
+  const yMax = d3.max(rekordy.filter(d => d.rok <= biezacy), d => d.wartosc);
+  const y = d3.scaleLinear().domain([0, Math.max(10, Math.ceil(yMax / 10) * 10)]).range([h, 0]);
   const krok = x.step();
 
   const svg = d3.select(kont).insert("svg", "#dymek")
@@ -192,13 +201,13 @@ d3.json("data.json").then(dane => {
     .attr("font-size", 30).attr("fill", "var(--tekst-2)").text(fmt);
 
   // Oś X
-  g.append("g").selectAll("text").data(d3.range(1, 13)).join("text")
+  g.append("g").selectAll("text").data(MIESIACE).join("text")
     .attr("x", d => x(d)).attr("y", h + 46).attr("text-anchor", "middle")
     .attr("font-size", 30).attr("fill", "var(--tekst-2)").text(d => MIES_KROTKO[d - 1]);
 
   // Linie
   const linia = d3.line().x(d => x(d.m)).y(d => y(d.v)).defined(d => d.v !== undefined);
-  const punkty = r => d3.range(1, 13).map(mm => ({ m: mm, v: v(r, mm) }));
+  const punkty = r => MIESIACE.map(mm => ({ m: mm, v: v(r, mm) }));
   const liniePoprz = g.append("g").selectAll("path").data(poprzednie).join("path")
     .attr("d", r => linia(punkty(r))).attr("fill", "none")
     .attr("stroke", "var(--szary)").attr("stroke-width", 4).attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
@@ -214,7 +223,7 @@ d3.json("data.json").then(dane => {
     .attr("fill", "var(--czerwony)").attr("stroke", "#fff").attr("stroke-width", 4);
 
   // Podpis rekordowego miesiąca (wyliczany z danych: najwyższa wartość miesięczna w pełnych latach)
-  const rek = d3.greatest(pelne.flatMap(r => d3.range(1, 13).map(mm => ({ r, mm, val: v(r, mm) }))), d => d.val);
+  const rek = d3.greatest(pelne.flatMap(r => MIESIACE.map(mm => ({ r, mm, val: v(r, mm) }))), d => d.val);
   const podpis = (rodzic, xx0, yy, wiersze, kolor) => {
     const xx = xx0 + 20;
     const t = rodzic.append("text").attr("x", xx).attr("y", yy).attr("fill", kolor)
@@ -229,22 +238,17 @@ d3.json("data.json").then(dane => {
   podpis(gBiez, x(ost.m), y(ost.v), [[biezacy, 30, 700]], "var(--czerwony)");   // #DA291C, kontrast z białym 4,9:1
 
   // ===== Adnotacja o sezonie: na białym polu po lewej, ze strzałką do szarego pola =====
-  const tekstBlok = (xx, yy, anchor, wiersze, rozm) => {
-    const t = gSezon.append("text").attr("x", xx).attr("y", yy).attr("text-anchor", anchor)
-      .attr("font-size", rozm).attr("fill", "var(--tekst)");
-    wiersze.forEach((wiersz, i) => {
-      const ts = t.append("tspan").attr("x", xx).attr("dy", i ? "1.3em" : "0.9em");
-      wiersz.forEach(([cz, waga]) => ts.append("tspan").attr("font-weight", waga || 400).text(cz));
-    });
-    return t;
-  };
   {
     // na białym polu po lewej: blok tekstu wyśrodkowany względem białego pola, linijki wyrównane do prawej
     // (wyjątkowo – żeby strzałka wychodziła z prawego boku tekstu); zaokrąglona strzałka łukiem do góry, do szarego pola
     const lewaPola = x(SEZON[0]) - krok / 2;
     const ay = y(y.domain()[1] * 0.96);
-    const t = tekstBlok(0, ay, "end",
-      [[[`${udzial}%`, 700], [" takich ślubów"]], [[`z lat ${zakres}`]], [["odbyło się od czerwca"]], [["do września"]]], 26);
+    const t = gSezon.append("text").attr("y", ay).attr("text-anchor", "end").attr("font-size", 26).attr("fill", "var(--tekst)");
+    [[[`${udzial}%`, 700], [" takich ślubów"]], [[`z lat ${zakres}`]], [[`odbyło się ${sezOd}`]], [[sezDo]]]
+      .forEach((wiersz, i) => {
+        const ts = t.append("tspan").attr("x", 0).attr("dy", i ? "1.3em" : "0.9em");
+        wiersz.forEach(([cz, waga]) => ts.append("tspan").attr("font-weight", waga || 400).text(cz));
+      });
     const szer = t.node().getBBox().width;
     const prawa = lewaPola / 2 + szer / 2;                                       // prawa krawędź bloku
     t.selectAll(":scope > tspan").attr("x", prawa);
@@ -276,7 +280,6 @@ d3.json("data.json").then(dane => {
   // Duży rok w prawym górnym rogu, w kolorze rysowanej linii: pojawia się razem z pierwszym odcinkiem linii
   // i stoi do jej końca (nigdy przed linią). Na stronie startuje dopiero po kliknięciu (bez automatycznego
   // ruchu – dostępność); w trybie nagrania (?nagranie=1) startuje sama, kliknięcie lub spacja – od nowa.
-  const RYS = 1600, PRZERWA = 800;                        // czas rysowania jednego roku i pauza po nim, zanim ruszy kolejny (ms)
   const licznik = g.append("text").attr("x", w).attr("y", 0).attr("dy", "0.8em").attr("text-anchor", "end")
     .attr("font-size", 84).attr("font-weight", 700).attr("opacity", 0).attr("aria-hidden", "true");
   const ukryjLinie = sel => sel.each(function () {
@@ -336,7 +339,7 @@ d3.json("data.json").then(dane => {
     dymek.style("left", lewo + "px").style("top", (m.top + 20) + "px");
   }
   function ukryj() { aktywny = null; kursor.style("display", "none"); kropki.style("display", "none"); dymek.style("display", "none"); }
-  const najblizszy = px => d3.least(d3.range(1, 13), mm => Math.abs(x(mm) - px));
+  const najblizszy = px => d3.least(MIESIACE, mm => Math.abs(x(mm) - px));
   g.append("rect").attr("x", -krok / 2).attr("width", w + krok / 2).attr("y", -20).attr("height", h + 20)
     .attr("fill", "transparent")
     .on("pointermove", e => pokaz(najblizszy(d3.pointer(e)[0])))
@@ -357,14 +360,15 @@ d3.json("data.json").then(dane => {
   }
 
   // ===== Opis alternatywny i tabela (wyliczane z danych) =====
-  const szczyt = r => d3.greatest(d3.range(1, 13), mm => v(r, mm));
-  const sumy = lata.map(r => ({ r, s: d3.sum(d3.range(1, 13), mm => v(r, mm) ?? 0) }));
+  const sumy = lata.map(r => ({ r, s: sumaRoku(r) }));
+  const poza = MIESIACE.filter(m => !sezonowe.includes(m));
+  const maxPoza = d3.max(lata, r => d3.max(poza, m => v(r, m)));
   const rekord = d3.greatest(sumy.filter(d => pelne.includes(d.r)), d => d.s);
   document.getElementById("opis").textContent =
     `Wykres liniowy pokazuje liczbę ślubów zawartych poza lokalem Urzędu Stanu Cywilnego w Poznaniu w każdym miesiącu ` +
     `w latach ${lata[0]}–${biezacy}. Każda linia to jeden rok; rok ${biezacy} (dane do ${MIES_DOPELNIACZ[ostatniM - 1]}) jest wyróżniony na czerwono. ` +
-    `We wszystkich latach takie śluby skupiają się między czerwcem a wrześniem – w latach ${zakres} przypadło na ten okres ${udzial}% z nich ` +
-    `(${fmt(sumaSezon)} z ${fmt(suma)}). Od listopada do marca to zwykle od zera do kilku ślubów miesięcznie. ` +
+    `W latach ${zakres} ${udzial}% takich ślubów (${fmt(sumaSezon)} z ${fmt(suma)}) odbyło się ${sezOd} ${sezDo}. ` +
+    `W pozostałych miesiącach było ich najwyżej ${fmt(maxPoza)} w miesiącu. ` +
     `Najwięcej takich ślubów w pełnym roku było w ${rekord.r} r. (${fmt(rekord.s)}). ` +
     `W ${biezacy} r. do ${MIES_DOPELNIACZ[ostatniM - 1]} zawarto ich ${fmt(sumy.find(d => d.r === biezacy).s)}. Dane liczbowe w tabeli poniżej.`;
 
@@ -373,7 +377,7 @@ d3.json("data.json").then(dane => {
   tab.append("thead").append("tr").selectAll("th").data(["Miesiąc", ...lata]).join("th").attr("scope", "col")
     .style("text-align", (d, i) => i ? "right" : "left").text(d => d);
   const tb = tab.append("tbody");
-  d3.range(1, 13).forEach(mm => {
+  MIESIACE.forEach(mm => {
     const tr = tb.append("tr");
     tr.append("th").attr("scope", "row").text(MIES_PELNE[mm - 1]);
     lata.forEach(r => tr.append("td").text(v(r, mm) === undefined ? "–" : fmt(v(r, mm))));
@@ -385,7 +389,7 @@ d3.json("data.json").then(dane => {
     .attr("class", "wskazowka").text(`* ${biezacy}: suma tylko za miesiące I–${MIES_RZYMSKIE[ostatniM - 1]}.`);
 });
 
-// ===== Eksport PNG (karta bez skalowania, 1080×1350) =====
+// ===== Przyciski: animacja i eksport PNG (karta bez skalowania, 1080×1350) =====
 document.getElementById("odtworz").addEventListener("click", () => window.animuj && window.animuj());
 document.getElementById("pobierz").addEventListener("click", async () => {
   const url = await htmlToImage.toPng(karta, { width: 1080, height: 1350, pixelRatio: 1, style: { transform: "none" } });
