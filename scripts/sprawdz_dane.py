@@ -3,7 +3,7 @@
 Użycie (z folderu projekt):
     python3 scripts/sprawdz_dane.py
 
-Strona czyta pliki docs/dane/*.csv bezpośrednio – ten skrypt niczego nie zmienia, tylko wypisuje problemy:
+Strona czyta pliki docs/dane/*.csv bezpośrednio – ten skrypt wypisuje problemy:
 - zły format wiersza, brak liczby, liczba ujemna,
 - powtórzony miesiąc albo luka między miesiącami,
 - śluby: cywilne + konkordatowe ≠ wszystkie, poza USC > wszystkie.
