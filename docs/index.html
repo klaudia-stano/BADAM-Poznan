@@ -3,418 +3,552 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Śluby poza lokalem USC w Poznaniu – sezonowość</title>
-<meta name="description" content="Ile ślubów poza lokalem Urzędu Stanu Cywilnego zawiera się w Poznaniu w kolejnych miesiącach. Dane: badam.poznan.pl.">
+<title>Sezonowość w danych o Poznaniu – Ławica i śluby</title>
+<meta name="description" content="Sezonowość ruchu pasażerskiego na lotnisku Poznań-Ławica i ślubów w Poznaniu. Dane: badam.poznan.pl.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap">
 <style>
-  /* Kolory: identyfikacja wizualna Badam + kontrasty WCAG (sprawdzone wobec białego tła) */
+  /* Kolory: identyfikacja wizualna Badam; kontrast sprawdzony wobec białego tła (WCAG) */
   :root {
-    --czerwony: #DA291C;   /* Pantone 485; linia 2026; biały tekst na nim 4,9:1 */
-    --tekst: #001219;      /* granat Badam; 19:1 */
-    --tekst-2: #5C6366;    /* tekst drugorzędny; 6,1:1 */
-    --szary: #8C8C8C;      /* linie lat poprzednich; 3,4:1 (min. 3:1 dla grafiki) */
+    --czerwony: #DA291C;           /* bieżący rok; 4,9:1 */
+    --tekst: #001219;              /* 19:1 */
+    --tekst-2: #5C6366;            /* tekst drugorzędny; 6,1:1 */
+    --szary: #8C8C8C;              /* linie lat poprzednich; 3,4:1 (min. 3:1 dla grafiki) */
     --siatka: #E3E5E6;
-    --sezon: #F0F1F2;      /* jasnoszare tło sezonu */
+    --sezon: #F0F1F2;              /* tło czerwiec–wrzesień */
+    --cywilne: #005F73;            /* 7,3:1 */
+    --konkordatowe: #CA6702;       /* pole wykresu; 3,9:1 */
+    --konkordatowe-tekst: #B35A00; /* tekst w kolorze konkordatowych; 4,8:1 */
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Open Sans", Arial, sans-serif; color: var(--tekst); background: #F4F4F4; line-height: 1.5; }
   main { max-width: 632px; margin: 0 auto; padding: 16px; }   /* 600 px karty + marginesy */
-  /* Wprowadzenie nad grafiką */
-  .wstep { background: #fff; padding: 20px 24px; margin-bottom: 16px; font-size: 17px; line-height: 1.6; }
-  .wstep p { margin: 0 0 10px; max-width: 70ch; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Wprowadzenie */
+  .wstep { background: #fff; padding: 20px 24px; font-size: 17px; line-height: 1.6; }
+  .wstep p { margin: 0 0 10px; }
   .wstep p:last-child { margin-bottom: 0; }
-  .wstep a { color: var(--tekst); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .wstep ul { margin: 0 0 10px; padding-left: 22px; }
+  .wstep a { color: var(--tekst); text-underline-offset: 3px; }
   .wstep a:hover { color: var(--czerwony); }
 
-  /* Karta 1080×1350 px – ta sama na stronie (skalowana) i w eksporcie PNG */
-  #ramka { position: relative; width: 100%; overflow: hidden; margin: 0 auto; }
-  #karta { position: absolute; top: 0; left: 0; width: 1080px; height: 1350px; transform-origin: 0 0;
+  /* Sekcja jednego wykresu */
+  .grafika { margin-top: 48px; }
+  .naglowek-wykresu { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .numer { margin: 0; font-size: 15px; font-weight: 600; color: var(--tekst-2); }
+  button { font: inherit; font-size: 14px; font-weight: 600; background: var(--tekst); color: #fff; border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--czerwony); outline-offset: 3px; }
+
+  /* Karta 1080×1350 px (format 4:5), skalowana do szerokości strony – tekst zostaje tekstem */
+  .ramka { position: relative; overflow: hidden; margin: 0 auto; }
+  .karta { position: absolute; top: 0; left: 0; width: 1080px; height: 1350px; transform-origin: 0 0;
            background: #fff; padding: 64px 64px 48px; display: flex; flex-direction: column; }
-  #karta h1 { font-size: 64px; line-height: 1.1; font-weight: 700; margin: 0; letter-spacing: -0.5px; }
-  #karta .podtytul { font-size: 36px; line-height: 1.3; margin: 32px 0 0; color: var(--tekst); }
-  .legenda { display: flex; gap: 40px; margin: 28px 0 0; font-size: 32px; color: var(--tekst); flex-wrap: wrap; }
+  .tytul { font-size: 64px; line-height: 1.1; font-weight: 700; margin: 0; letter-spacing: -0.5px; }
+  .tytul .cywilne { color: var(--cywilne); }
+  .tytul .konkordatowe { color: var(--konkordatowe-tekst); }
+  .podtytul { font-size: 36px; line-height: 1.3; margin: 32px 0 0; }
+  .okres { font-size: 30px; font-weight: 600; color: var(--tekst-2); margin: 20px 0 0; }
+  .legenda { display: flex; gap: 40px; margin: 28px 0 0; font-size: 32px; }
   .legenda span { display: inline-flex; align-items: center; gap: 14px; }
-  .legenda i { display: inline-block; width: 48px; border-top-style: solid; }
+  .legenda .linia { display: inline-block; width: 48px; border-top: 4px solid var(--szary); }
+  .legenda .linia.biezacy { border-top: 8px solid var(--czerwony); }
+  .legenda .kwadrat { display: inline-block; width: 32px; height: 32px; border-radius: 4px; }
   .wykres { position: relative; flex: 1; margin-top: 16px; }
   .wykres svg { display: block; overflow: visible; }
   .wykres svg:focus { outline: 4px solid var(--tekst); outline-offset: 4px; }
-  .stopka { margin-top: 40px; display: flex; justify-content: space-between; align-items: flex-end; gap: 32px;
-            font-size: 26px; line-height: 1.35; color: var(--tekst-2); }
+  .przypisy { margin-top: 32px; font-size: 26px; line-height: 1.35; color: var(--tekst-2); }
+  .przypisy p { margin: 0 0 10px; }
+  /* źródło, autorstwo i logo – oddzielone cienką linią, logo ma pole ochronne */
+  .stopka { margin-top: 28px; padding-top: 28px; border-top: 2px solid var(--siatka); display: flex; justify-content: space-between;
+            align-items: flex-end; gap: 32px; font-size: 26px; line-height: 1.35; color: var(--tekst-2); }
   .stopka p { margin: 0; }
-  .stopka img { width: 200px; height: auto; flex: none; margin-bottom: 6px; }
-  .dymek { position: absolute; pointer-events: none; background: #fff; border: 2px solid var(--tekst);
-           border-radius: 8px; padding: 14px 20px; font-size: 28px; line-height: 1.4; white-space: nowrap; display: none;
-           box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+  .stopka img { width: 200px; flex: none; margin-bottom: 6px; }
+  /* karta z dłuższym nagłówkiem (wykres 2): ciaśniejsze odstępy, żeby wykres miał podobną wysokość jak na innych kartach */
+  .karta.zwarta .podtytul { margin-top: 24px; }
+  .karta.zwarta .okres { margin-top: 10px; }
+  .karta.zwarta .legenda { margin-top: 20px; }
+  .karta.zwarta .przypisy { margin-top: 20px; }
+  .karta.zwarta .stopka { margin-top: 20px; padding-top: 22px; }
+  .dymek { position: absolute; display: none; pointer-events: none; background: #fff; border: 2px solid var(--tekst); border-radius: 8px;
+           padding: 14px 20px; font-size: 28px; line-height: 1.4; white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
   .dymek b { display: block; margin-bottom: 4px; }
-  .dymek .r26 { color: var(--tekst); font-weight: 700; }
-  .dymek .r26::before { content: ""; display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--czerwony); margin-right: 8px; vertical-align: -2px; }
+  .dymek .znak { display: inline-block; width: 18px; height: 18px; border-radius: 50%; margin-right: 8px; vertical-align: -2px; }
 
-  /* Część pod kartą: zwykła strona */
-  .pod { background: #fff; margin-top: 16px; padding: 20px 24px; font-size: 16px; }
-  .pod h2 { font-size: 20px; margin: 0 0 8px; }
-  .pod p { margin: 0 0 12px; max-width: 70ch; }
-  button { font: inherit; font-weight: 600; background: var(--tekst); color: #fff; border: 0; border-radius: 6px; padding: 10px 18px; cursor: pointer; }
-  button:focus-visible { outline: 3px solid var(--czerwony); outline-offset: 3px; }
+  /* Pod kartą */
+  .pod { display: block; background: #fff; margin-top: 12px; padding: 16px 24px; font-size: 16px; }
+  .wskazowka { color: var(--tekst-2); }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 8px 0 0; }
+  .tabela-wrap { overflow-x: auto; }
   table { border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+  caption { text-align: left; color: var(--tekst-2); }
   th, td { padding: 6px 10px; border-bottom: 1px solid var(--siatka); }
   th { text-align: left; font-weight: 600; }
-  td { text-align: right; font-variant-numeric: tabular-nums; }
-  .tabela-wrap { overflow-x: auto; }
-  summary { cursor: pointer; font-weight: 600; font-size: 18px; }
-  .wskazowka { color: var(--tekst-2); }
-  /* tryb nagrania: sama karta na białym tle, bez kursora */
+  td, th.liczba { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Tryb nagrania (?nagranie=lawica / ?nagranie=sluby): tylko jedna karta na białym tle, bez kursora */
   body.nagranie { background: #fff; cursor: none; }
-  body.nagranie main { padding: 0; }
-  body.nagranie #ramka { margin: 0 auto; }
-  body.nagranie .pod { display: none; }
-  button + button { margin-left: 8px; }
+  body.nagranie main { padding: 0; max-width: none; }
+  body.nagranie .wstep, body.nagranie .grafika:not(.nagrywana), body.nagranie .naglowek-wykresu, body.nagranie .pod { display: none; }
+  body.nagranie .grafika { margin: 0; }
 </style>
 </head>
 <body>
 <main>
+  <h1 class="sr-only">Sezonowość w&nbsp;danych o&nbsp;Poznaniu</h1>
   <section class="wstep" aria-label="Wprowadzenie">
     <p>Poniższe wizualizacje przygotowałam w&nbsp;ramach listopadowego wyzwania „<strong>Jak zaciekawić mieszkańców danymi miejskimi?</strong>” w&nbsp;<a href="https://klub.jezykdanych.pl">Klubie Języka Danych</a>, które odbywa się we współpracy z&nbsp;Urzędem Miasta Poznania (<a href="https://badam.poznan.pl">badam.poznan.pl</a>).</p>
-    <p>Przygotowałam grafiki do mediów społecznościowych, które pokazują sezonowość różnych zjawisk i&nbsp;które mogą być łatwo aktualizowane. Grafiki mogą być również prezentowane jako animacje.</p>
+    <p>Przygotowałam grafiki do mediów społecznościowych, które pokazują sezonowość:</p>
+    <ul>
+      <li>ruchu pasażerskiego na lotnisku Poznań-Ławica (wykres 1),</li>
+      <li>ślubów rejestrowanych w&nbsp;Urzędzie Stanu Cywilnego w&nbsp;Poznaniu (wykres 2 i&nbsp;3).</li>
+    </ul>
+    <p>Grafiki mogą być łatwo aktualizowane, gdy będą dostępne dane dla kolejnych miesięcy.</p>
   </section>
 
-  <div id="ramka">
-    <article id="karta" aria-labelledby="tytul">
-      <h1 id="tytul">Ślub poza urzędem? Zwykle od&nbsp;czerwca do&nbsp;września</h1>
-      <p class="podtytul" id="podtytul"></p>
-      <div class="legenda" aria-hidden="true">
-        <span><i style="border-top-width:8px;border-color:var(--czerwony)"></i><b id="leg-biezacy"></b></span>
-        <span><i style="border-top-width:4px;border-color:var(--szary)"></i><span id="leg-poprzednie"></span></span>
-      </div>
-      <div class="wykres" id="wykres"><div class="dymek" id="dymek" role="status" aria-live="polite"></div></div>
-      <div class="stopka">
-        <p id="zrodlo"></p>
-        <img src="assets/badam_logo.png" alt="badam – Baza Danych Miasta">
-      </div>
-    </article>
-  </div>
-
-  <section class="pod">
-    <p class="wskazowka">Najedź kursorem na wykres (lub zaznacz go klawiszem Tab i użyj strzałek), aby zobaczyć liczbę ślubów w każdym miesiącu.</p>
-    <button id="odtworz" type="button">▶ Odtwórz animację</button>
-    <button id="pobierz" type="button">Pobierz grafikę PNG (1080×1350)</button>
+  <!-- ===== Wykres 1: pasażerowie Ławicy (linie lat, animacja) ===== -->
+  <section class="grafika" id="grafika1" aria-labelledby="tytul1">
+    <div class="naglowek-wykresu">
+      <p class="numer">Wykres nr 1</p>
+      <button type="button" id="odtworz1">▶ Odtwórz animację</button>
+    </div>
+    <div class="ramka">
+      <article class="karta">
+        <h2 class="tytul" id="tytul1">Na Ławicy z&nbsp;roku na&nbsp;rok przybywa pasażerów</h2>
+        <p class="podtytul" id="podtytul1"></p>
+        <div class="legenda" aria-hidden="true">
+          <span><i class="linia"></i><span id="leg-poprzednie1"></span></span>
+          <span><i class="linia biezacy"></i><b id="leg-biezacy1"></b></span>
+        </div>
+        <div class="wykres" id="wykres1"><div class="dymek" id="dymek1" role="status" aria-live="polite"></div></div>
+        <div class="przypisy"><p>Pasażerowie = przyloty i&nbsp;wyloty.</p></div>
+        <div class="stopka">
+          <p>Źródło danych: Port Lotniczy Poznań-Ławica<br>Opracowanie: Klaudia Stano | jezykdanych.pl</p>
+          <img src="assets/badam_logo.png" alt="badam – Baza Danych Miasta">
+        </div>
+      </article>
+    </div>
+    <p class="pod wskazowka">Najedź kursorem na wykres, aby zobaczyć liczbę pasażerów w&nbsp;każdym miesiącu.</p>
+    <details class="pod"><summary>Opis wykresu nr 1</summary><p id="opis1"></p></details>
+    <details class="pod"><summary>Dane tabelaryczne do wykresu nr 1</summary><div class="tabela-wrap"><table id="tabela1"></table></div></details>
   </section>
 
-  <section class="pod">
-    <details>
-      <summary>Opis wykresu</summary>
-      <p id="opis" style="margin-top:8px"></p>
-    </details>
+  <!-- ===== Wykres 2: śluby cywilne i konkordatowe (pola skumulowane) ===== -->
+  <section class="grafika" id="grafika2" aria-labelledby="tytul2">
+    <div class="naglowek-wykresu"><p class="numer">Wykres nr 2</p></div>
+    <div class="ramka">
+      <article class="karta zwarta">
+        <h2 class="tytul" id="tytul2"></h2>
+        <p class="podtytul">Ile ślubów rejestruje Urząd Stanu Cywilnego<br>w&nbsp;Poznaniu w&nbsp;każdym miesiącu?</p>
+        <p class="okres" id="okres2"></p>
+        <div class="legenda" aria-hidden="true">
+          <span><i class="kwadrat" style="background:var(--cywilne)"></i><b>śluby cywilne</b></span>
+          <span><i class="kwadrat" style="background:var(--konkordatowe)"></i><b>śluby konkordatowe</b></span>
+        </div>
+        <div class="wykres" id="wykres2"><div class="dymek" id="dymek2" role="status" aria-live="polite"></div></div>
+        <div class="przypisy"><p>Konkordatowe = kościelne ze&nbsp;skutkami cywilnymi. <span id="metoda2"></span></p></div>
+        <div class="stopka">
+          <p>Źródło danych: Urząd Stanu Cywilnego w&nbsp;Poznaniu<br>Opracowanie: Klaudia Stano | jezykdanych.pl</p>
+          <img src="assets/badam_logo.png" alt="badam – Baza Danych Miasta">
+        </div>
+      </article>
+    </div>
+    <p class="pod wskazowka">Najedź kursorem na wykres, aby zobaczyć średnią liczbę ślubów w&nbsp;każdym miesiącu.</p>
+    <details class="pod"><summary>Opis wykresu nr 2</summary><p id="opis2"></p></details>
+    <details class="pod"><summary>Dane tabelaryczne do wykresu nr 2</summary><div class="tabela-wrap"><table id="tabela2"></table></div></details>
   </section>
 
-  <section class="pod">
-    <details>
-      <summary>Dane w tabeli</summary>
-      <div class="tabela-wrap"><table id="tabela"></table></div>
-    </details>
+  <!-- ===== Wykres 3: śluby poza lokalem USC (linie lat, animacja) ===== -->
+  <section class="grafika" id="grafika3" aria-labelledby="tytul3">
+    <div class="naglowek-wykresu">
+      <p class="numer">Wykres nr 3</p>
+      <button type="button" id="odtworz3">▶ Odtwórz animację</button>
+    </div>
+    <div class="ramka">
+      <article class="karta">
+        <h2 class="tytul" id="tytul3">Ślub poza urzędem? Zwykle od&nbsp;czerwca do&nbsp;września</h2>
+        <p class="podtytul">Miesięczna liczba ślubów zawartych poza lokalem Urzędu Stanu Cywilnego w&nbsp;Poznaniu</p>
+        <div class="legenda" aria-hidden="true">
+          <span><i class="linia"></i><span id="leg-poprzednie3"></span></span>
+          <span><i class="linia biezacy"></i><b id="leg-biezacy3"></b></span>
+        </div>
+        <div class="wykres" id="wykres3"><div class="dymek" id="dymek3" role="status" aria-live="polite"></div></div>
+        <div class="stopka">
+          <p>Źródło danych: Urząd Stanu Cywilnego w&nbsp;Poznaniu<br>Opracowanie: Klaudia Stano | jezykdanych.pl</p>
+          <img src="assets/badam_logo.png" alt="badam – Baza Danych Miasta">
+        </div>
+      </article>
+    </div>
+    <p class="pod wskazowka">Najedź kursorem na wykres, aby zobaczyć liczbę ślubów w&nbsp;każdym miesiącu.</p>
+    <details class="pod"><summary>Opis wykresu nr 3</summary><p id="opis3"></p></details>
+    <details class="pod"><summary>Dane tabelaryczne do wykresu nr 3</summary><div class="tabela-wrap"><table id="tabela3"></table></div></details>
   </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
 <script>
-// ===== Ustawienia (zmieniaj tutaj) =====
-const PLIK = "dane/sluby.csv";   // plik z danymi (separator ;), uzupełniany co miesiąc
-const SERIA = "poza_usc";        // kolumna z pliku pokazywana na wykresie
-const SEZON = [6, 9];          // czerwiec–wrzesień: zaznaczone tło i wyliczany udział
-const ROK_WYROZNIONY = null;   // null = ostatni rok w danych; wpisz np. 2026, żeby w styczniu 2027 nadal wyróżniać 2026
-const AUTOR = "Klaudia Stano | jezykdanych.pl";
-const RYS = 1600, PRZERWA = 800;   // animacja: czas rysowania jednego roku i pauza po nim (ms)
-const NBSP = "\u00a0";
-const MIESIACE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+// =====================================================================================
+// USTAWIENIA
+// =====================================================================================
+const ROK_WYROZNIONY = null;      // null = ostatni rok w danych; wpisz np. 2026, żeby w styczniu 2027 nadal wyróżniać 2026
+const SEZON = [6, 7, 8, 9];       // czerwiec–wrzesień (tło na wykresie 3, „lato” na wykresie 2)
+const ZIMA = [12, 1, 2, 3];       // grudzień–marzec („zima” na wykresie 2)
+const RYS = 1600, PRZERWA = 800;  // animacja: czas rysowania jednego roku i pauza po nim (ms)
 
+// =====================================================================================
+// WSPÓLNE NARZĘDZIA
+// =====================================================================================
+const NB = "\u00a0";
+const MIESIACE = d3.range(1, 13);
 const MIES_KROTKO = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
 const MIES_PELNE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
 const MIES_DOPELNIACZ = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
 const MIES_MIEJSCOWNIK = ["w styczniu", "w lutym", "w marcu", "w kwietniu", "w maju", "w czerwcu", "w lipcu", "w sierpniu", "we wrześniu", "w październiku", "w listopadzie", "w grudniu"];
 const MIES_RZYMSKIE = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
-const fmt = n => n.toLocaleString("pl-PL");
-// odmiana: 1 ślub, 2–4 / 22–24… śluby, reszta ślubów
+const fmt = n => Math.round(n).toLocaleString("pl-PL");                       // 536154 → „536 154”
+const fmtMln = n => (n / 1e6).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const slub = n => n === 1 ? "ślub" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? "śluby" : "ślubów";
+const NAGRANIE = new URLSearchParams(location.search).get("nagranie");      // null | "lawica" | "sluby"
 
-// Skalowanie karty do szerokości ekranu (tekst zostaje tekstem – czytniki ekranu go widzą)
-const NAGRANIE = new URLSearchParams(location.search).has("nagranie");
-const ramka = document.getElementById("ramka"), karta = document.getElementById("karta");
+// Wczytanie CSV z Excela (separator ;, możliwy znak BOM); pusta komórka = brak danych.
+// Czeka też na czcionkę – wysokość wykresu liczona jest z układu karty, więc tekst musi mieć już docelowy krój.
+const wczytaj = plik => Promise.all([d3.text(plik), document.fonts.ready])
+  .then(([t]) => d3.dsvFormat(";").parse(t.replace(/^\uFEFF/, "")));
+const liczba = s => (s ?? "").trim() === "" ? undefined : +s.replace(/\s/g, "");
+
+// Rozmiar kart: na stronie najwyżej 600 px szerokości i w wysokości okna; w trybie nagrania – całe okno
+function dopasujKarty() {
+  const szer = NAGRANIE ? Math.min(innerWidth, innerHeight * 0.8)
+                        : Math.min(document.querySelector("main").clientWidth - 32, 600, (innerHeight - 40) * 0.8);
+  document.querySelectorAll(".ramka").forEach(r => {
+    r.style.width = Math.floor(szer) + "px";
+    r.style.height = Math.floor(szer * 1.25) + "px";
+    r.querySelector(".karta").style.transform = `scale(${szer / 1080})`;
+  });
+}
 if (NAGRANIE) {
   document.body.classList.add("nagranie");
-  const dopasuj = () => { ramka.style.width = Math.floor(Math.min(innerWidth, innerHeight * 1080 / 1350)) + "px"; };
-  dopasuj(); addEventListener("resize", dopasuj);
+  document.getElementById(NAGRANIE === "lawica" ? "grafika1" : "grafika3").classList.add("nagrywana");
 }
-// Na zwykłej stronie karta ma „naturalny” rozmiar: najwyżej 600 px szerokości i mieści się w wysokości okna
-if (!NAGRANIE) {
-  const dopasujStrone = () => {
-    const dostepna = ramka.parentElement.clientWidth - 32;   // szerokość <main> bez marginesów
-    ramka.style.width = Math.floor(Math.min(dostepna, 600, (innerHeight - 40) * 1080 / 1350)) + "px";
-  };
-  dopasujStrone(); addEventListener("resize", dopasujStrone);
-}
-function skaluj() {
-  const s = ramka.clientWidth / 1080;
-  karta.style.transform = `scale(${s})`;
-  ramka.style.height = 1350 * s + "px";
-}
-new ResizeObserver(skaluj).observe(ramka);
+dopasujKarty();
+addEventListener("resize", dopasujKarty);
 
-d3.text(PLIK).then(tekst => {
-  // CSV z Excela: średnik jako separator, możliwy znak BOM na początku; puste komórki są pomijane
-  const rekordy = d3.dsvFormat(";").parse(tekst.replace(/^\uFEFF/, ""))
-    .filter(w => (w[SERIA] ?? "").trim() !== "")
-    .map(w => ({ rok: +w.rok, miesiac: +w.miesiac, wartosc: +w[SERIA].replace(/\s/g, "") }));
-  const biezacy = ROK_WYROZNIONY ?? d3.max(rekordy, d => d.rok);
-  const lata = [...new Set(rekordy.map(d => d.rok))].filter(r => r <= biezacy).sort();
-  const poprzednie = lata.slice(0, -1);
-  const wartosc = new Map(rekordy.map(d => [`${d.rok}-${d.miesiac}`, d.wartosc]));
-  const v = (r, m) => wartosc.get(`${r}-${m}`);
-  const sumaRoku = (r, mies = MIESIACE) => d3.sum(mies, m => v(r, m) ?? 0);
-  const ostatniM = d3.max(rekordy.filter(d => d.rok === biezacy), d => d.miesiac);
-  const sezonowe = MIESIACE.filter(m => m >= SEZON[0] && m <= SEZON[1]);
-  const sezOd = `od${NBSP}${MIES_DOPELNIACZ[SEZON[0] - 1]}`, sezDo = `do${NBSP}${MIES_DOPELNIACZ[SEZON[1] - 1]}`;
-
-  // Udział sezonu – tylko pełne lata (wylicza się samo po aktualizacji)
-  const pelne = poprzednie.filter(r => MIESIACE.every(m => v(r, m) !== undefined));
-  const suma = d3.sum(pelne, r => sumaRoku(r));
-  const sumaSezon = d3.sum(pelne, r => sumaRoku(r, sezonowe));
-  const udzial = Math.round(100 * sumaSezon / suma);
-  const zakres = `${pelne[0]}–${pelne[pelne.length - 1]}`;
-
-  // Teksty wyliczane z danych
-  document.getElementById("podtytul").textContent =
-    `Liczba ślubów zawartych poza lokalem Urzędu Stanu Cywilnego w${NBSP}Poznaniu, w${NBSP}kolejnych miesiącach`;
-  document.getElementById("leg-biezacy").textContent = `${biezacy} (dane do${NBSP}${MIES_DOPELNIACZ[ostatniM - 1]})`;
-  document.getElementById("leg-poprzednie").textContent = `lata ${poprzednie[0]}–${poprzednie[poprzednie.length - 1]}`;
-  document.getElementById("zrodlo").innerHTML =
-    `Źródło danych: Urząd Stanu Cywilnego w${NBSP}Poznaniu<br>Opracowanie: ${AUTOR}`;
-
-  // ===== Wykres =====
-  const kont = document.getElementById("wykres");
-  const W = 952, H = kont.clientHeight || 760;
-  const m = { top: 30, right: 20, bottom: 64, left: 70 };
+// Pusty wykres: SVG, skala X (miesiące) i podpisy miesięcy – wspólne dla wszystkich wykresów
+function uklad(nr, lewyMargines = 80) {
+  const kont = document.getElementById(`wykres${nr}`);
+  const W = 952, H = kont.clientHeight || 700, m = { top: 30, right: 20, bottom: 64, left: lewyMargines };
   const w = W - m.left - m.right, h = H - m.top - m.bottom;
   const x = d3.scalePoint().domain(MIESIACE).range([0, w]).padding(0.3);
-  const yMax = d3.max(rekordy.filter(d => d.rok <= biezacy), d => d.wartosc);
-  const y = d3.scaleLinear().domain([0, Math.max(10, Math.ceil(yMax / 10) * 10)]).range([h, 0]);
-  const krok = x.step();
-
-  const svg = d3.select(kont).insert("svg", "#dymek")
-    .attr("width", W).attr("height", H).attr("viewBox", `0 0 ${W} ${H}`)
-    .attr("role", "img").attr("aria-labelledby", "tytul").attr("aria-describedby", "opis")
-    .attr("tabindex", 0).attr("font-family", "Open Sans, Arial, sans-serif");
+  const svg = d3.select(kont).insert("svg", ".dymek").attr("width", W).attr("height", H).attr("viewBox", `0 0 ${W} ${H}`)
+    .attr("role", "img").attr("aria-labelledby", `tytul${nr}`).attr("aria-describedby", `opis${nr}`).attr("tabindex", 0)
+    .attr("font-family", "Open Sans, Arial, sans-serif");
   const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
-
-  // Tło sezonu
-  g.append("rect").attr("x", x(SEZON[0]) - krok / 2).attr("width", x(SEZON[1]) - x(SEZON[0]) + krok)
-    .attr("y", 0).attr("height", h).attr("fill", "var(--sezon)");
-
-  // Siatka i oś Y (poziome etykiety, bez linii osi)
-  const ticks = y.ticks(5);
-  g.append("g").selectAll("line").data(ticks).join("line")
-    .attr("x1", -m.left + 70).attr("x2", w).attr("y1", y).attr("y2", y)
-    .attr("stroke", d => d === 0 ? "var(--tekst-2)" : "var(--siatka)").attr("stroke-width", d => d === 0 ? 2 : 1.5);
-  g.append("g").selectAll("text").data(ticks).join("text")
-    .attr("x", -16).attr("y", y).attr("dy", "0.35em").attr("text-anchor", "end")
-    .attr("font-size", 30).attr("fill", "var(--tekst-2)").text(fmt);
-
-  // Oś X
-  g.append("g").selectAll("text").data(MIESIACE).join("text")
-    .attr("x", d => x(d)).attr("y", h + 46).attr("text-anchor", "middle")
+  g.append("g").selectAll("text").data(MIESIACE).join("text").attr("x", x).attr("y", h + 46).attr("text-anchor", "middle")
     .attr("font-size", 30).attr("fill", "var(--tekst-2)").text(d => MIES_KROTKO[d - 1]);
+  return { nr, svg, g, x, w, h, m, krok: x.step() };
+}
 
-  // Linie
-  const linia = d3.line().x(d => x(d.m)).y(d => y(d.v)).defined(d => d.v !== undefined);
-  const punkty = r => MIESIACE.map(mm => ({ m: mm, v: v(r, mm) }));
-  const liniePoprz = g.append("g").selectAll("path").data(poprzednie).join("path")
-    .attr("d", r => linia(punkty(r))).attr("fill", "none")
-    .attr("stroke", "var(--szary)").attr("stroke-width", 4).attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
-  const pb = punkty(biezacy).filter(d => d.v !== undefined);
-  const gBiezLinia = g.append("g");
-  gBiezLinia.append("path").attr("d", linia(pb)).attr("fill", "none")
-    .attr("stroke", "#fff").attr("stroke-width", 14).attr("stroke-linejoin", "round");   // biały „pierścień” oddziela od szarych linii
-  gBiezLinia.append("path").attr("d", linia(pb)).attr("fill", "none")
-    .attr("stroke", "var(--czerwony)").attr("stroke-width", 8).attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
-  const ost = pb[pb.length - 1];
-  const gBiez = g.append("g"), gRek = g.append("g"), gSezon = g.append("g");   // podpisy i adnotacje (pojawiają się na końcu animacji)
-  gBiez.append("circle").attr("cx", x(ost.m)).attr("cy", y(ost.v)).attr("r", 11)
-    .attr("fill", "var(--czerwony)").attr("stroke", "#fff").attr("stroke-width", 4);
+// Oś Y: poziome linie siatki (pod wszystkim) i etykiety
+function osY(u, y, ticks, format) {
+  u.g.insert("g", ":first-child").selectAll("line").data(ticks).join("line").attr("x2", u.w).attr("y1", y).attr("y2", y)
+    .attr("stroke", d => d === 0 ? "var(--tekst-2)" : "var(--siatka)").attr("stroke-width", d => d === 0 ? 2 : 1.5);
+  u.g.append("g").selectAll("text").data(ticks).join("text").attr("x", -16).attr("y", y).attr("dy", "0.35em")
+    .attr("text-anchor", "end").attr("font-size", 30).attr("fill", "var(--tekst-2)").text(format);
+}
 
-  // Podpis rekordowego miesiąca (wyliczany z danych: najwyższa wartość miesięczna w pełnych latach)
-  const rek = d3.greatest(pelne.flatMap(r => MIESIACE.map(mm => ({ r, mm, val: v(r, mm) }))), d => d.val);
-  const podpis = (rodzic, xx0, yy, wiersze, kolor) => {
-    const xx = xx0 + 20;
-    const t = rodzic.append("text").attr("x", xx).attr("y", yy).attr("fill", kolor)
-      .attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 8).attr("stroke-linejoin", "round");
-    wiersze.forEach(([tekst, rozm, waga], i) =>
-      t.append("tspan").attr("x", xx).attr("dy", i ? "1.15em" : "0.35em").attr("font-size", rozm).attr("font-weight", waga).text(tekst));
-  };
-  gRek.append("circle").attr("cx", x(rek.mm)).attr("cy", y(rek.val)).attr("r", 7)
-    .attr("fill", "var(--szary)").attr("stroke", "#fff").attr("stroke-width", 3);
-  podpis(gRek, x(rek.mm), y(rek.val), [[`${rek.r} – rekord`, 30, 700],
-    [`${fmt(rek.val)} ${slub(rek.val)} poza USC`, 24, 400], [MIES_MIEJSCOWNIK[rek.mm - 1], 24, 400]], "var(--tekst-2)");
-  podpis(gBiez, x(ost.m), y(ost.v), [[biezacy, 30, 700]], "var(--czerwony)");   // #DA291C, kontrast z białym 4,9:1
-
-  // ===== Adnotacja o sezonie: na białym polu po lewej, ze strzałką do szarego pola =====
-  {
-    // na białym polu po lewej: blok tekstu wyśrodkowany względem białego pola, linijki wyrównane do prawej
-    // (wyjątkowo – żeby strzałka wychodziła z prawego boku tekstu); zaokrąglona strzałka łukiem do góry, do szarego pola
-    const lewaPola = x(SEZON[0]) - krok / 2;
-    const ay = y(y.domain()[1] * 0.96);
-    const t = gSezon.append("text").attr("y", ay).attr("text-anchor", "end").attr("font-size", 26).attr("fill", "var(--tekst)");
-    [[[`${udzial}%`, 700], [" takich ślubów"]], [[`z lat ${zakres}`]], [[`odbyło się ${sezOd}`]], [[sezDo]]]
-      .forEach((wiersz, i) => {
-        const ts = t.append("tspan").attr("x", 0).attr("dy", i ? "1.3em" : "0.9em");
-        wiersz.forEach(([cz, waga]) => ts.append("tspan").attr("font-weight", waga || 400).text(cz));
-      });
-    const szer = t.node().getBBox().width;
-    const prawa = lewaPola / 2 + szer / 2;                                       // prawa krawędź bloku
-    t.selectAll(":scope > tspan").attr("x", prawa);
-    const bb = t.node().getBBox();
-    const sx = prawa + 14, sy = bb.y + bb.height * 0.5;                          // z prawego boku tekstu, na wysokości środka
-    // strzałka = 90% połowy elipsy: zaczyna się przy prawym boku tekstu (już lekko w prawo, a nie pionowo z dołu),
-    // łuk równomiernie w górę, koniec pionowo w dół do szarego pola. Grot rysowany ręcznie, dokładnie na osi linii.
-    const ry = 34;                                                     // wysokość łuku (px)
-    const t0 = Math.PI * 0.9;                                          // 90% połowy elipsy (162°)
-    const ex = x(SEZON[0]) + krok * 0.5;                               // koniec: w szarym polu, między cze a lip
-    const rx = (ex - sx) / (1 - Math.cos(t0));
-    const cx = sx - rx * Math.cos(t0), cy = sy + ry * Math.sin(t0);
-    const pkt = th => [cx + rx * Math.cos(th), cy - ry * Math.sin(th)];
-    const [tx, ty] = pkt(0);                                           // czubek grotu
-    const dlGrotu = 14, polSzer = 7;
-    const kroki = d3.range(0, 61).map(k => t0 * (1 - k / 60));
-    const luk = kroki.map(pkt).filter(([px, py]) => Math.hypot(px - tx, py - ty) >= dlGrotu - 1);  // linia kończy się u podstawy grotu
-    gSezon.append("path").attr("d", d3.line().curve(d3.curveCatmullRom)(luk))
-      .attr("fill", "none").attr("stroke", "var(--tekst-2)").attr("stroke-width", 2.5).attr("stroke-linecap", "round");
-    // grot: kierunek = styczna na końcu (pionowo w dół)
-    const [bx, by] = luk[luk.length - 1];
-    const dx = tx - bx, dy = ty - by, dl = Math.hypot(dx, dy), ux = dx / dl, uy = dy / dl;
-    const podstX = tx - ux * dlGrotu, podstY = ty - uy * dlGrotu;
-    gSezon.append("path").attr("d", `M${tx},${ty} L${podstX - uy * polSzer},${podstY + ux * polSzer} L${podstX + uy * polSzer},${podstY - ux * polSzer} Z`)
-      .attr("fill", "var(--tekst-2)");
-  }
-
-  // ===== Animacja: lata rysują się po kolei, na końcu 2026 i adnotacje =====
-  // Duży rok w prawym górnym rogu, w kolorze rysowanej linii: pojawia się razem z pierwszym odcinkiem linii
-  // i stoi do jej końca (nigdy przed linią). Na stronie startuje dopiero po kliknięciu (bez automatycznego
-  // ruchu – dostępność); w trybie nagrania (?nagranie=1) startuje sama, kliknięcie lub spacja – od nowa.
-  const licznik = g.append("text").attr("x", w).attr("y", 0).attr("dy", "0.8em").attr("text-anchor", "end")
-    .attr("font-size", 84).attr("font-weight", 700).attr("opacity", 0).attr("aria-hidden", "true");
-  const ukryjLinie = sel => sel.each(function () {
-    const L = this.getTotalLength();
-    d3.select(this).interrupt().attr("stroke-dasharray", `${L} ${L}`).attr("stroke-dashoffset", L);
+// Tekst wielowierszowy w SVG; wiersz = lista kawałków [tekst, grubość, kolor].
+// odGory: y to górna krawędź bloku (adnotacje); inaczej y to środek pierwszej linijki (podpisy przy punktach).
+function tekstSVG(rodzic, x, y, wiersze, { rozmiar = 26, kotwica = "start", kolor = "var(--tekst)", obwodka = false, odGory = false } = {}) {
+  const t = rodzic.append("text").attr("y", y).attr("text-anchor", kotwica).attr("font-size", rozmiar).attr("fill", kolor);
+  if (obwodka) t.attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 8).attr("stroke-linejoin", "round");
+  wiersze.forEach((wiersz, i) => {
+    const ts = t.append("tspan").attr("x", x).attr("dy", i ? "1.3em" : odGory ? "0.9em" : "0.35em");
+    wiersz.forEach(([cz, waga, kol]) => ts.append("tspan").attr("font-weight", waga || 400).attr("fill", kol || null).text(cz));
   });
-  const rysuj = (sel, start, rok, kolor) => sel.transition().delay(start).duration(RYS).ease(d3.easeCubicInOut)
-    .attrTween("stroke-dashoffset", function () {
-      const L = this.getTotalLength();
-      return t => {
-        if (t > 0.01 && licznik.text() !== String(rok)) licznik.text(rok).attr("fill", kolor).attr("opacity", 1);
-        return L * (1 - t);
-      };
-    })
-    .on("end", function () { d3.select(this).attr("stroke-dasharray", null); });
-  let animacjaTrwa = false;
-  window.animuj = function (start0 = 400) {   // start0 = pauza przed pierwszą linią (ms)
-    animacjaTrwa = true; ukryj();
-    licznik.interrupt().text("").attr("opacity", 0);
-    [gBiez, gRek, gSezon].forEach(gr => gr.interrupt().attr("opacity", 0));
-    ukryjLinie(liniePoprz.interrupt().attr("stroke", "var(--tekst-2)")); ukryjLinie(gBiezLinia.selectAll("path"));
-    poprzednie.forEach((r, i) => {
-      const start = start0 + i * (RYS + PRZERWA);
-      const sel = liniePoprz.filter(d => d === r);
-      rysuj(sel, start, r, "var(--tekst-2)");                                              // rok w kolorze rysowanej linii
-      sel.transition().delay(start + RYS + PRZERWA).duration(400).attr("stroke", "var(--szary)");   // potem linia szarzeje
-    });
-    const startB = start0 + poprzednie.length * (RYS + PRZERWA) + 200;
-    rysuj(gBiezLinia.selectAll("path"), startB, biezacy, "var(--czerwony)");
-    const koniec = startB + RYS;
-    licznik.transition().delay(koniec + 600).duration(500).attr("opacity", 0);
-    gBiez.transition().delay(koniec).duration(300).attr("opacity", 1);
-    gRek.transition().delay(koniec + 700).duration(500).attr("opacity", 1);
-    gSezon.transition().delay(koniec + 1500).duration(600).attr("opacity", 1)
-      .on("end", () => { animacjaTrwa = false; });
-  };
+  return t;
+}
 
-  // ===== Interakcja: dymek dla miesiąca (mysz, dotyk, klawiatura) =====
-  const dymek = d3.select("#dymek");
-  const kursor = g.append("line").attr("y1", -20).attr("y2", h).attr("stroke", "var(--tekst)").attr("stroke-width", 2)
+// Dymek z pionową linią: mysz, dotyk i klawiatura (strzałki, Esc). Zwraca funkcję chowającą dymek.
+function dymek(u, trescHTML, kropki = () => []) {
+  const el = d3.select(`#dymek${u.nr}`);
+  const kursor = u.g.append("line").attr("y2", u.h).attr("stroke", "var(--tekst)").attr("stroke-width", 2)
     .attr("stroke-dasharray", "6 6").style("display", "none");
-  const kropki = g.append("g").style("display", "none");
+  const gKropki = u.g.append("g");
   let aktywny = null;
-  function pokaz(mm) {
-    if (animacjaTrwa) return;
+  const pokaz = mm => {
+    if (u.animacjaTrwa) return;
     aktywny = mm;
-    const xx = x(mm);
+    const xx = u.x(mm);
     kursor.attr("x1", xx).attr("x2", xx).style("display", null);
-    const wiersze = lata.slice().reverse().filter(r => v(r, mm) !== undefined);
-    kropki.style("display", null).selectAll("circle").data(wiersze).join("circle")
-      .attr("cx", xx).attr("cy", r => y(v(r, mm))).attr("r", r => r === biezacy ? 10 : 7)
-      .attr("fill", r => r === biezacy ? "var(--czerwony)" : "var(--szary)").attr("stroke", "#fff").attr("stroke-width", 3);
-    dymek.html(`<b>${MIES_PELNE[mm - 1]}</b>` + wiersze.map(r =>
-      `<div class="${r === biezacy ? "r26" : ""}">${r}: ${fmt(v(r, mm))}</div>`).join("")).style("display", "block");
-    const dw = dymek.node().offsetWidth;
-    const lewo = m.left + xx + (xx > w / 2 ? -dw - 28 : 28);
-    dymek.style("left", lewo + "px").style("top", (m.top + 20) + "px");
-  }
-  function ukryj() { aktywny = null; kursor.style("display", "none"); kropki.style("display", "none"); dymek.style("display", "none"); }
-  const najblizszy = px => d3.least(MIESIACE, mm => Math.abs(x(mm) - px));
-  g.append("rect").attr("x", -krok / 2).attr("width", w + krok / 2).attr("y", -20).attr("height", h + 20)
-    .attr("fill", "transparent")
-    .on("pointermove", e => pokaz(najblizszy(d3.pointer(e)[0])))
+    gKropki.style("display", null).selectAll("circle").data(kropki(mm)).join("circle")
+      .attr("cx", xx).attr("cy", d => d.y).attr("r", d => d.r).attr("fill", d => d.kolor).attr("stroke", "#fff").attr("stroke-width", 3);
+    el.html(trescHTML(mm)).style("display", "block");
+    const dw = el.node().offsetWidth;
+    el.style("left", (u.m.left + xx + (xx > u.w / 2 ? -dw - 28 : 28)) + "px").style("top", (u.m.top + 20) + "px");
+  };
+  const ukryj = () => { aktywny = null; kursor.style("display", "none"); gKropki.style("display", "none"); el.style("display", "none"); };
+  u.g.append("rect").attr("x", -u.krok / 2).attr("width", u.w + u.krok / 2).attr("height", u.h).attr("fill", "transparent")
+    .on("pointermove", e => pokaz(d3.least(MIESIACE, mm => Math.abs(u.x(mm) - d3.pointer(e)[0]))))
     .on("pointerleave", ukryj);
-  svg.on("keydown", e => {
+  u.svg.on("keydown", e => {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
-      const nast = (aktywny ?? (e.key === "ArrowRight" ? 0 : 13)) + (e.key === "ArrowRight" ? 1 : -1);
-      pokaz(Math.min(12, Math.max(1, nast)));
+      const krok = e.key === "ArrowRight" ? 1 : -1;
+      pokaz(Math.min(12, Math.max(1, (aktywny ?? (krok > 0 ? 0 : 13)) + krok)));
     } else if (e.key === "Escape") ukryj();
   }).on("blur", ukryj);
+  return ukryj;
+}
 
-  if (NAGRANIE) {
-    d3.select(svg.node()).style("pointer-events", "none");
-    window.animuj(1500);   // wykres od razu pusty, linie ruszają po 1,5 s (czas na włączenie nagrywania)
-    document.addEventListener("click", () => window.animuj());
-    document.addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); window.animuj(); } });
-  }
-
-  // ===== Opis alternatywny i tabela (wyliczane z danych) =====
-  const sumy = lata.map(r => ({ r, s: sumaRoku(r) }));
-  const poza = MIESIACE.filter(m => !sezonowe.includes(m));
-  const maxPoza = d3.max(lata, r => d3.max(poza, m => v(r, m)));
-  const rekord = d3.greatest(sumy.filter(d => pelne.includes(d.r)), d => d.s);
-  document.getElementById("opis").textContent =
-    `Wykres liniowy pokazuje liczbę ślubów zawartych poza lokalem Urzędu Stanu Cywilnego w Poznaniu w każdym miesiącu ` +
-    `w latach ${lata[0]}–${biezacy}. Każda linia to jeden rok; rok ${biezacy} (dane do ${MIES_DOPELNIACZ[ostatniM - 1]}) jest wyróżniony na czerwono. ` +
-    `W latach ${zakres} ${udzial}% takich ślubów (${fmt(sumaSezon)} z ${fmt(suma)}) odbyło się ${sezOd} ${sezDo}. ` +
-    `W pozostałych miesiącach było ich najwyżej ${fmt(maxPoza)} w miesiącu. ` +
-    `Najwięcej takich ślubów w pełnym roku było w ${rekord.r} r. (${fmt(rekord.s)}). ` +
-    `W ${biezacy} r. do ${MIES_DOPELNIACZ[ostatniM - 1]} zawarto ich ${fmt(sumy.find(d => d.r === biezacy).s)}. Dane liczbowe w tabeli poniżej.`;
-
-  const tab = d3.select("#tabela");
-  tab.append("caption").attr("class", "wskazowka").style("text-align", "left").text("Liczba ślubów poza lokalem USC w Poznaniu według miesięcy; „–” oznacza brak danych (miesiące, których jeszcze nie opublikowano).");
-  tab.append("thead").append("tr").selectAll("th").data(["Miesiąc", ...lata]).join("th").attr("scope", "col")
-    .style("text-align", (d, i) => i ? "right" : "left").text(d => d);
-  const tb = tab.append("tbody");
-  MIESIACE.forEach(mm => {
-    const tr = tb.append("tr");
-    tr.append("th").attr("scope", "row").text(MIES_PELNE[mm - 1]);
-    lata.forEach(r => tr.append("td").text(v(r, mm) === undefined ? "–" : fmt(v(r, mm))));
+// Tabela pod wykresem; wiersz = [etykieta, ...wartości]; z przypisem ostatni wiersz (suma) jest pogrubiony
+function tabela(nr, opis, naglowki, wiersze, przypis) {
+  const t = d3.select(`#tabela${nr}`);
+  t.append("caption").text(opis);
+  t.append("thead").append("tr").selectAll("th").data(naglowki).join("th").attr("scope", "col")
+    .attr("class", (d, i) => i ? "liczba" : null).text(d => d);
+  const tb = t.append("tbody");
+  wiersze.forEach(([etykieta, ...wartosci], i) => {
+    const tr = tb.append("tr").style("font-weight", przypis && i === wiersze.length - 1 ? 700 : null);
+    tr.append("th").attr("scope", "row").text(etykieta);
+    wartosci.forEach(v => tr.append("td").text(v));
   });
-  const tr = tb.append("tr").style("font-weight", 700);
-  tr.append("th").attr("scope", "row").text("Razem");
-  sumy.forEach(d => tr.append("td").text(fmt(d.s) + (d.r === biezacy ? "*" : "")));
-  tab.append("tfoot").append("tr").append("td").attr("colspan", lata.length + 1).style("text-align", "left")
-    .attr("class", "wskazowka").text(`* ${biezacy}: suma tylko za miesiące I–${MIES_RZYMSKIE[ostatniM - 1]}.`);
+  if (przypis) t.append("tfoot").append("tr").append("td").attr("colspan", naglowki.length).style("text-align", "left").text(przypis);
+}
+
+// =====================================================================================
+// WYKRES LINIOWY LAT (wykres 1 i 3): szare lata, bieżący rok na czerwono, animacja
+// =====================================================================================
+function wykresLat({ nr, plik, kolumna, jednostka, lewyMargines, maxY, formatY, tloSezonu, teksty, podpisy, dodatki, opis }) {
+  return wczytaj(plik).then(wiersze => {
+    const rekordy = wiersze.map(w => ({ rok: +w.rok, miesiac: +w.miesiac, wartosc: liczba(w[kolumna]) })).filter(d => d.wartosc !== undefined);
+    const biezacy = ROK_WYROZNIONY ?? d3.max(rekordy, d => d.rok);
+    const lata = [...new Set(rekordy.map(d => d.rok))].filter(r => r <= biezacy).sort();
+    const poprzednie = lata.slice(0, -1);
+    const mapa = new Map(rekordy.map(d => [`${d.rok}-${d.miesiac}`, d.wartosc]));
+    const v = (r, m) => mapa.get(`${r}-${m}`);
+    const sumaRoku = (r, mies = MIESIACE) => d3.sum(mies, m => v(r, m) ?? 0);
+    const ostatniM = d3.max(rekordy.filter(d => d.rok === biezacy), d => d.miesiac);
+    const pelne = poprzednie.filter(r => MIESIACE.every(m => v(r, m) !== undefined));
+
+    document.getElementById(`leg-poprzednie${nr}`).textContent = `lata ${poprzednie[0]}–${poprzednie[poprzednie.length - 1]}`;
+    document.getElementById(`leg-biezacy${nr}`).textContent = `${biezacy} (dane do${NB}${MIES_DOPELNIACZ[ostatniM - 1]})`;
+
+    teksty?.({ pelne, sumaRoku });   // teksty karty wyliczane z danych – przed rysowaniem, bo zmieniają miejsce na wykres
+
+    const u = uklad(nr, lewyMargines);
+    const y = d3.scaleLinear().domain([0, maxY(d3.max(rekordy.filter(d => d.rok <= biezacy), d => d.wartosc))]).range([u.h, 0]);
+    const dane = { rekordy, lata, biezacy, poprzednie, pelne, v, sumaRoku, ostatniM, u, y };
+    if (tloSezonu) u.g.append("rect").attr("x", u.x(SEZON[0]) - u.krok / 2).attr("width", u.x(SEZON.at(-1)) - u.x(SEZON[0]) + u.krok)
+      .attr("height", u.h).attr("fill", "var(--sezon)");
+    osY(u, y, y.ticks(6), formatY);
+
+    // linie lat
+    const linia = d3.line().x(d => u.x(d.m)).y(d => y(d.v)).defined(d => d.v !== undefined);
+    const punkty = r => MIESIACE.map(m => ({ m, v: v(r, m) }));
+    const liniePoprz = u.g.append("g").selectAll("path").data(poprzednie).join("path").attr("d", r => linia(punkty(r)))
+      .attr("fill", "none").attr("stroke", "var(--szary)").attr("stroke-width", 4).attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
+    const pb = punkty(biezacy).filter(d => d.v !== undefined), ost = pb.at(-1);
+    const gBiez = u.g.append("g");   // biała „obwódka” oddziela czerwoną linię od szarych
+    gBiez.append("path").attr("d", linia(pb)).attr("fill", "none").attr("stroke", "#fff").attr("stroke-width", 14).attr("stroke-linejoin", "round");
+    gBiez.append("path").attr("d", linia(pb)).attr("fill", "none").attr("stroke", "var(--czerwony)").attr("stroke-width", 8)
+      .attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
+
+    // podpisy linii i adnotacje – po animacji pojawiają się w tej kolejności
+    const gPodpisy = u.g.append("g"), gDodatki = u.g.append("g");
+    gPodpisy.append("circle").attr("cx", u.x(ost.m)).attr("cy", y(ost.v)).attr("r", 11).attr("fill", "var(--czerwony)").attr("stroke", "#fff").attr("stroke-width", 4);
+    tekstSVG(gPodpisy, u.x(ost.m) + 20, y(ost.v), [[[biezacy, 700]]], { rozmiar: 30, kolor: "var(--czerwony)", obwodka: true });
+    podpisy?.(gPodpisy, dane);
+    dodatki?.(gDodatki, dane);
+
+    // dymek: wartości wszystkich lat w danym miesiącu (od najnowszego)
+    const ukryj = dymek(u,
+      mm => `<b>${MIES_PELNE[mm - 1]}</b>` + lata.slice().reverse().filter(r => v(r, mm) !== undefined).map(r => r === biezacy
+        ? `<div><span class="znak" style="background:var(--czerwony)"></span><strong>${r}: ${fmt(v(r, mm))}</strong></div>`
+        : `<div>${r}: ${fmt(v(r, mm))}</div>`).join(""),
+      mm => lata.filter(r => v(r, mm) !== undefined).map(r => ({ y: y(v(r, mm)), r: r === biezacy ? 10 : 7, kolor: r === biezacy ? "var(--czerwony)" : "var(--szary)" })));
+
+    // animacja: lata rysują się po kolei, duży rok w rogu w kolorze rysowanej linii (pojawia się razem z linią)
+    const licznik = u.g.append("text").attr("x", u.w).attr("dy", "0.8em").attr("text-anchor", "end").attr("font-size", 84)
+      .attr("font-weight", 700).attr("opacity", 0).attr("aria-hidden", "true");
+    const ukryjLinie = sel => sel.each(function () {
+      const L = this.getTotalLength();   // przerwa dłuższa od linii – bez kropki zaokrąglonego końca
+      d3.select(this).interrupt().attr("stroke-dasharray", `${L} ${L + 2}`).attr("stroke-dashoffset", L);
+    });
+    const rysuj = (sel, start, rok, kolor) => sel.transition().delay(start).duration(RYS).ease(d3.easeCubicInOut)
+      .attrTween("stroke-dashoffset", function () {
+        const L = this.getTotalLength();
+        return t => {
+          if (t > 0.01 && licznik.text() !== String(rok)) licznik.text(rok).attr("fill", kolor).attr("opacity", 1);
+          return L * (1 - t);
+        };
+      })
+      .on("end", function () { d3.select(this).attr("stroke-dasharray", null); });
+    const animuj = (start0 = 400) => {
+      u.animacjaTrwa = true; ukryj();
+      licznik.interrupt().text("").attr("opacity", 0);
+      [gPodpisy, gDodatki].forEach(gr => gr.interrupt().attr("opacity", 0));
+      ukryjLinie(liniePoprz.interrupt().attr("stroke", "var(--tekst-2)"));
+      ukryjLinie(gBiez.selectAll("path"));
+      poprzednie.forEach((r, i) => {
+        const start = start0 + i * (RYS + PRZERWA), sel = liniePoprz.filter(d => d === r);
+        rysuj(sel, start, r, "var(--tekst-2)");                                                   // rysowany rok ciemniejszy…
+        sel.transition().delay(start + RYS + PRZERWA).duration(400).attr("stroke", "var(--szary)"); // …potem szarzeje
+      });
+      const startBiez = start0 + poprzednie.length * (RYS + PRZERWA) + 200, koniec = startBiez + RYS;
+      rysuj(gBiez.selectAll("path"), startBiez, biezacy, "var(--czerwony)");
+      licznik.transition().delay(koniec + 600).duration(500).attr("opacity", 0);
+      gPodpisy.transition().delay(koniec).duration(400).attr("opacity", 1);
+      gDodatki.transition().delay(koniec + 700).duration(600).attr("opacity", 1).on("end", () => { u.animacjaTrwa = false; });
+    };
+    document.getElementById(`odtworz${nr}`).addEventListener("click", () => animuj());
+    if (document.getElementById(`grafika${nr}`).classList.contains("nagrywana")) {
+      u.svg.style("pointer-events", "none");
+      animuj(1500);   // wykres od razu pusty, linie ruszają po 1,5 s (czas na włączenie nagrywania)
+      addEventListener("click", () => animuj());
+      addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); animuj(); } });
+    }
+
+    // opis alternatywny i tabela
+    document.getElementById(`opis${nr}`).textContent = opis(dane);
+    const niepelny = ostatniM < 12;
+    tabela(nr, `${jednostka} według miesięcy; „–” oznacza brak danych.`, ["Miesiąc", ...lata],
+      [...MIESIACE.map(m => [MIES_PELNE[m - 1], ...lata.map(r => v(r, m) === undefined ? "–" : fmt(v(r, m)))]),
+       ["Razem", ...lata.map(r => fmt(sumaRoku(r)) + (r === biezacy && niepelny ? "*" : ""))]],
+      niepelny ? `* ${biezacy}: suma tylko za miesiące I–${MIES_RZYMSKIE[ostatniM - 1]}.` : null);
+  });
+}
+
+// =====================================================================================
+// WYKRES 1: pasażerowie lotniska Poznań-Ławica
+// =====================================================================================
+wykresLat({
+  nr: 1, plik: "dane/lotnisko.csv", kolumna: "pasazerowie", jednostka: "Liczba pasażerów lotniska Poznań-Ławica",
+  lewyMargines: 130,
+  maxY: max => Math.ceil(max / 100000) * 100000,
+  formatY: d => d ? `${fmt(d / 1000)}${NB}tys.` : "0",
+  teksty: ({ pelne, sumaRoku }) => {
+    const p = pelne[0], o = pelne.at(-1);
+    document.getElementById("podtytul1").textContent = `Liczba pasażerów lotniska Poznań-Ławica w${NB}kolejnych miesiącach. ` +
+      `W${NB}${o} r. było ich o${NB}${Math.round(100 * (sumaRoku(o) / sumaRoku(p) - 1))}% więcej niż w${NB}${p} r.`;
+  },
+  podpisy: (gr, { pelne, v, u, y }) => {
+    // podpis najniższej linii (pierwszy pełny rok) pod jej szczytem – widać skok między pierwszym a ostatnim rokiem
+    const r = pelne[0], mm = d3.greatest(MIESIACE, m => v(r, m));
+    tekstSVG(gr, u.x(mm), y(v(r, mm)) + 34, [[[r, 700]]], { rozmiar: 30, kotwica: "middle", kolor: "var(--tekst-2)", obwodka: true });
+  },
+  opis: ({ lata, biezacy, pelne, sumaRoku, ostatniM, rekordy }) => {
+    const rek = d3.greatest(rekordy, d => d.wartosc), doM = MIESIACE.filter(m => m <= ostatniM);
+    return `Wykres liniowy pokazuje liczbę pasażerów lotniska Poznań-Ławica w każdym miesiącu w latach ${lata[0]}–${biezacy}. ` +
+      `Każda linia to jeden rok; rok ${biezacy} (dane do ${MIES_DOPELNIACZ[ostatniM - 1]}) jest wyróżniony na czerwono. ` +
+      `Każdy kolejny rok jest wyżej od poprzedniego: ${pelne.map(r => `${r} r. – ${fmtMln(sumaRoku(r))} mln`).join(", ")}. ` +
+      `Najwięcej pasażerów jest latem, najmniej w styczniu i lutym. Rekordowy miesiąc to ${MIES_PELNE[rek.miesiac - 1]} ${rek.rok} r. (${fmt(rek.wartosc)}). ` +
+      `Od stycznia do ${MIES_DOPELNIACZ[ostatniM - 1]} ${biezacy} r. obsłużono ${fmtMln(sumaRoku(biezacy, doM))} mln pasażerów ` +
+      `wobec ${fmtMln(sumaRoku(biezacy - 1, doM))} mln rok wcześniej. Dane liczbowe w tabeli poniżej.`;
+  },
 });
 
-// ===== Przyciski: animacja i eksport PNG (karta bez skalowania, 1080×1350) =====
-document.getElementById("odtworz").addEventListener("click", () => window.animuj && window.animuj());
-document.getElementById("pobierz").addEventListener("click", async () => {
-  const url = await htmlToImage.toPng(karta, { width: 1080, height: 1350, pixelRatio: 1, style: { transform: "none" } });
-  const a = document.createElement("a");
-  a.href = url; a.download = "sluby-poza-usc-poznan.png"; a.click();
+// =====================================================================================
+// WYKRES 2: śluby cywilne i konkordatowe – średnia liczba w miesiącu (pola skumulowane)
+// =====================================================================================
+wczytaj("dane/sluby.csv").then(wiersze => {
+  // średnia z pełnych lat (z kompletem 12 miesięcy) – nowy pełny rok dołączy się sam
+  const lata = [...new Set(wiersze.map(w => +w.rok))].filter(r => wiersze.filter(w => +w.rok === r).length === 12);
+  const zLat = wiersze.filter(w => lata.includes(+w.rok));
+  const sr = Object.fromEntries(["cywilne", "konkordatowe"].map(k =>
+    [k, MIESIACE.map(m => d3.mean(zLat.filter(w => +w.miesiac === m), w => liczba(w[k])))]));
+  const razem = MIESIACE.map((m, i) => sr.cywilne[i] + sr.konkordatowe[i]);   // górna krawędź = wszystkie śluby
+  const okres = (k, mies) => d3.mean(mies, m => sr[k][m - 1]);
+  const krot = k => okres(k, SEZON) / okres(k, ZIMA);
+  const udzialSezonu = k => Math.round(100 * d3.sum(SEZON, m => sr[k][m - 1]) / d3.sum(sr[k]));
+  const razy = v => (v - Math.floor(v) >= 0.15 ? "ponad " : "") + Math.floor(v) + "×";   // 2,1 → „2×”; od ,15 dopisuje „ponad”
+  const zakres = `${lata[0]}–${lata.at(-1)}`;
+  const [cLato, cZima, kLato, kZima] = [["cywilne", SEZON], ["cywilne", ZIMA], ["konkordatowe", SEZON], ["konkordatowe", ZIMA]]
+    .map(([k, mies]) => Math.round(okres(k, mies)));
+
+  document.getElementById("tytul2").innerHTML = `Latem ślubów <span class="cywilne">cywilnych</span><br>jest ${razy(krot("cywilne"))} więcej niż zimą,<br>` +
+    `a${NB}<span class="konkordatowe">kościelnych</span> ${razy(krot("konkordatowe"))} więcej`;
+  document.getElementById("okres2").textContent = `Średnie wyniki z${NB}lat ${zakres}`;
+  document.getElementById("metoda2").textContent =   // wyjaśnienie „2×” i „10×” z tytułu
+    `Średnio w${NB}miesiącu latem (cze–wrz) i${NB}zimą (gru–mar): cywilne ${cLato} i${NB}${cZima}, konkordatowe ${kLato} i${NB}${kZima}.`;
+
+  const u = uklad(2);
+  const y = d3.scaleLinear().domain([0, Math.ceil(d3.max(razem) / 50) * 50]).range([u.h, 0]);
+  osY(u, y, y.ticks(5), fmt);
+  const pole = (dol, gora) => d3.area().curve(d3.curveMonotoneX).x((d, i) => u.x(i + 1)).y0((d, i) => y(dol[i])).y1(d => y(d))(gora);
+  u.g.append("path").attr("d", pole(MIESIACE.map(() => 0), sr.cywilne)).attr("fill", "var(--cywilne)");
+  u.g.append("path").attr("d", pole(sr.cywilne, razem)).attr("fill", "var(--konkordatowe)");
+
+  // dodatkowe obliczenie: na białym polu po lewej, linijki do prawej; nazwy i procenty w kolorach pól
+  const KON = "var(--konkordatowe-tekst)", CYW = "var(--cywilne)";
+  tekstSVG(u.g, u.x(5) + 10, y(y.domain()[1] * 0.97), [[["Od czerwca do września"]],
+    [["odbywa się "], [`${udzialSezonu("konkordatowe")}%`, 700, KON], [" ślubów"]], [["konkordatowych", 700, KON]],
+    [["i "], [`${udzialSezonu("cywilne")}%`, 700, CYW], [" "], ["cywilnych", 700, CYW]]], { rozmiar: 24, kotwica: "end", odGory: true });
+
+  // dymek: średnie zaokrąglone do pełnych ślubów
+  dymek(u, mm => `<b>${MIES_PELNE[mm - 1]} (średnio ${zakres})</b>` +
+    `<div><span class="znak" style="background:var(--cywilne)"></span>cywilne: ${fmt(sr.cywilne[mm - 1])}</div>` +
+    `<div><span class="znak" style="background:var(--konkordatowe)"></span>konkordatowe: ${fmt(sr.konkordatowe[mm - 1])}</div>` +
+    `<div>razem: <strong>${fmt(razem[mm - 1])}</strong></div>`);
+
+  const maxM = k => d3.greatest(MIESIACE, m => sr[k][m - 1]), minK = d3.least(MIESIACE, m => sr.konkordatowe[m - 1]);
+  document.getElementById("opis2").textContent =
+    `Wykres warstwowy pokazuje średnią miesięczną liczbę ślubów cywilnych (dolna warstwa) i konkordatowych (górna warstwa) ` +
+    `zarejestrowanych w Urzędzie Stanu Cywilnego w Poznaniu w latach ${zakres}; górna krawędź to wszystkie śluby. ` +
+    `Latem (czerwiec–wrzesień) odbywało się średnio ${cLato} ślubów cywilnych i ${kLato} konkordatowych miesięcznie, zimą (grudzień–marzec) ${cZima} i ${kZima}. ` +
+    `Najwięcej ślubów cywilnych przypada na ${MIES_PELNE[maxM("cywilne") - 1]}, konkordatowych na ${MIES_PELNE[maxM("konkordatowe") - 1]}; ` +
+    `najmniej konkordatowych jest w miesiącu: ${MIES_PELNE[minK - 1]}. Od czerwca do września odbywa się ${udzialSezonu("konkordatowe")}% ślubów ` +
+    `konkordatowych i ${udzialSezonu("cywilne")}% cywilnych w roku. Dane liczbowe w tabeli poniżej.`;
+  tabela(2, `Średnia miesięczna liczba ślubów zarejestrowanych w USC w Poznaniu, lata ${zakres}.`, ["Miesiąc", "Cywilne", "Konkordatowe", "Razem"],
+    MIESIACE.map((m, i) => [MIES_PELNE[i], fmt(sr.cywilne[i]), fmt(sr.konkordatowe[i]), fmt(razem[i])]));
+});
+
+// =====================================================================================
+// WYKRES 3: śluby poza lokalem USC
+// =====================================================================================
+wykresLat({
+  nr: 3, plik: "dane/sluby.csv", kolumna: "poza_usc", jednostka: "Liczba ślubów poza lokalem USC w Poznaniu",
+  maxY: max => Math.max(10, Math.ceil(max / 10) * 10), formatY: fmt, tloSezonu: true,
+  podpisy: (gr, { pelne, v, u, y }) => {
+    // rekordowy miesiąc wśród pełnych lat
+    const rek = d3.greatest(pelne.flatMap(r => MIESIACE.map(m => ({ r, m, val: v(r, m) }))), d => d.val);
+    gr.append("circle").attr("cx", u.x(rek.m)).attr("cy", y(rek.val)).attr("r", 7).attr("fill", "var(--szary)").attr("stroke", "#fff").attr("stroke-width", 3);
+    tekstSVG(gr, u.x(rek.m) + 20, y(rek.val), [[[`${rek.r} – rekord`, 700]], [[`${fmt(rek.val)} ${slub(rek.val)} poza USC`]], [[MIES_MIEJSCOWNIK[rek.m - 1]]]],
+      { rozmiar: 24, kolor: "var(--tekst-2)", obwodka: true }).select("tspan").attr("font-size", 30);
+  },
+  dodatki: (gr, { pelne, sumaRoku, u, y }) => {
+    // udział sezonu w pełnych latach: tekst na białym polu po lewej, zaokrąglona strzałka do szarego pola
+    const udzial = Math.round(100 * d3.sum(pelne, r => sumaRoku(r, SEZON)) / d3.sum(pelne, r => sumaRoku(r)));
+    const t = tekstSVG(gr, 0, y(y.domain()[1] * 0.96), [[[`${udzial}%`, 700], [" takich ślubów"]], [[`z lat ${pelne[0]}–${pelne.at(-1)}`]],
+      [[`odbyło się od${NB}czerwca`]], [[`do${NB}września`]]], { kotwica: "end", odGory: true });
+    const prawa = (u.x(SEZON[0]) - u.krok / 2) / 2 + t.node().getBBox().width / 2;   // blok wyśrodkowany na białym polu, linijki do prawej
+    t.selectAll(":scope > tspan").attr("x", prawa);
+    const bb = t.node().getBBox();
+    // strzałka = 90% połowy elipsy: z prawego boku tekstu łukiem w górę do szarego pola; grot rysowany ręcznie na osi linii
+    const sx = prawa + 14, sy = bb.y + bb.height * 0.5, ry = 34, t0 = Math.PI * 0.9;
+    const ex = u.x(SEZON[0]) + u.krok * 0.5, rx = (ex - sx) / (1 - Math.cos(t0));
+    const cx = sx - rx * Math.cos(t0), cy = sy + ry * Math.sin(t0);
+    const pkt = th => [cx + rx * Math.cos(th), cy - ry * Math.sin(th)];
+    const [tx, ty] = pkt(0), dlGrotu = 14, polSzer = 7;
+    const luk = d3.range(61).map(k => pkt(t0 * (1 - k / 60))).filter(([px, py]) => Math.hypot(px - tx, py - ty) >= dlGrotu - 1);
+    gr.append("path").attr("d", d3.line().curve(d3.curveCatmullRom)(luk)).attr("fill", "none")
+      .attr("stroke", "var(--tekst-2)").attr("stroke-width", 2.5).attr("stroke-linecap", "round");
+    const [bx, by] = luk.at(-1), dl = Math.hypot(tx - bx, ty - by), ux = (tx - bx) / dl, uy = (ty - by) / dl;
+    const px = tx - ux * dlGrotu, py = ty - uy * dlGrotu;
+    gr.append("path").attr("d", `M${tx},${ty} L${px - uy * polSzer},${py + ux * polSzer} L${px + uy * polSzer},${py - ux * polSzer} Z`).attr("fill", "var(--tekst-2)");
+  },
+  opis: ({ lata, biezacy, pelne, v, sumaRoku, ostatniM }) => {
+    const suma = d3.sum(pelne, r => sumaRoku(r)), sumaSezon = d3.sum(pelne, r => sumaRoku(r, SEZON));
+    const poza = MIESIACE.filter(m => !SEZON.includes(m)), maxPoza = d3.max(lata, r => d3.max(poza, m => v(r, m)));
+    const rekord = d3.greatest(pelne, r => sumaRoku(r));
+    return `Wykres liniowy pokazuje liczbę ślubów zawartych poza lokalem Urzędu Stanu Cywilnego w Poznaniu w każdym miesiącu ` +
+      `w latach ${lata[0]}–${biezacy}. Każda linia to jeden rok; rok ${biezacy} (dane do ${MIES_DOPELNIACZ[ostatniM - 1]}) jest wyróżniony na czerwono. ` +
+      `W latach ${pelne[0]}–${pelne.at(-1)} ${Math.round(100 * sumaSezon / suma)}% takich ślubów (${fmt(sumaSezon)} z ${fmt(suma)}) ` +
+      `odbyło się od czerwca do września. W pozostałych miesiącach było ich najwyżej ${fmt(maxPoza)} w miesiącu. ` +
+      `Najwięcej takich ślubów w pełnym roku było w ${rekord} r. (${fmt(sumaRoku(rekord))}). ` +
+      `W ${biezacy} r. do ${MIES_DOPELNIACZ[ostatniM - 1]} zawarto ich ${fmt(sumaRoku(biezacy))}. Dane liczbowe w tabeli poniżej.`;
+  },
 });
 </script>
 </body>

@@ -1,8 +1,8 @@
-## Śluby w Poznaniu i ruch pasażerski na lotnisku Poznań-Ławica – sezonowość
+## Ruch pasażerski na lotnisku Poznań-Ławica i śluby w Poznaniu – sezonowość
 
 Grafika pokazuje miesięczne i roczne zmiany (od 2022 r.) w danych o:
-- ślubach w Poznaniu,
-- liczbie pasażerów korzystających z lotniska Poznań-Ławica
+- liczbie pasażerów korzystających z lotniska Poznań-Ławica (wykres 1),
+- ślubach rejestrowanych w Urzędzie Stanu Cywilnego w Poznaniu (wykres 2 i 3).
 
 Wizualizacje powstały w ramach listopadowego wyzwania w Klubie Języka Danych we współpracy z Urzędem Miasta Poznania (badam.poznan.pl)
 
@@ -13,9 +13,9 @@ Wizualizacje powstały w ramach listopadowego wyzwania w Klubie Języka Danych w
 
 | Plik | Co to jest |
 |---|---|
-| `docs/dane/sluby.csv` | dane do wykresu o ślubach |
-| `docs/dane/lotnisko.csv` | dane do wykresów o pasażerach lotniska Poznań-Ławica |
-| `docs/index.html` | strona: wykres, animacja, tabela |
+| `docs/dane/lotnisko.csv` | dane do wykresu o pasażerach lotniska Poznań-Ławica (wykres 1) |
+| `docs/dane/sluby.csv` | dane do wykresów o ślubach (wykres 2 i 3) |
+| `docs/index.html` | strona: wykresy, animacje, opisy i tabele |
 | `scripts/sprawdz_dane.py` | plik, który sprawdza poprawność danych przy aktualizacji |
 
 Opracowanie: Klaudia Stano | jezykdanych.pl
