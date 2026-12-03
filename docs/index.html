@@ -20,10 +20,16 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Open Sans", Arial, sans-serif; color: var(--tekst); background: #F4F4F4; line-height: 1.5; }
-  main { max-width: 1080px; margin: 0 auto; padding: 16px; }
+  main { max-width: 632px; margin: 0 auto; padding: 16px; }   /* 600 px karty + marginesy */
+  /* Wprowadzenie nad grafiką */
+  .wstep { background: #fff; padding: 20px 24px; margin-bottom: 16px; font-size: 17px; line-height: 1.6; }
+  .wstep p { margin: 0 0 10px; max-width: 70ch; }
+  .wstep p:last-child { margin-bottom: 0; }
+  .wstep a { color: var(--tekst); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .wstep a:hover { color: var(--czerwony); }
 
   /* Karta 1080×1350 px – ta sama na stronie (skalowana) i w eksporcie PNG */
-  #ramka { position: relative; width: 100%; overflow: hidden; }
+  #ramka { position: relative; width: 100%; overflow: hidden; margin: 0 auto; }
   #karta { position: absolute; top: 0; left: 0; width: 1080px; height: 1350px; transform-origin: 0 0;
            background: #fff; padding: 64px 64px 48px; display: flex; flex-direction: column; }
   #karta h1 { font-size: 64px; line-height: 1.1; font-weight: 700; margin: 0; letter-spacing: -0.5px; }
@@ -68,6 +74,11 @@
 </head>
 <body>
 <main>
+  <section class="wstep" aria-label="Wprowadzenie">
+    <p>Poniższe wizualizacje przygotowałam w&nbsp;ramach listopadowego wyzwania „<strong>Jak zaciekawić mieszkańców danymi miejskimi?</strong>” w&nbsp;<a href="https://klub.jezykdanych.pl">Klubie Języka Danych</a>, które odbywa się we współpracy z&nbsp;Urzędem Miasta Poznania (<a href="https://badam.poznan.pl">badam.poznan.pl</a>).</p>
+    <p>Przygotowałam grafiki do mediów społecznościowych, które pokazują sezonowość różnych zjawisk i&nbsp;które mogą być łatwo aktualizowane. Grafiki mogą być również prezentowane jako animacje.</p>
+  </section>
+
   <div id="ramka">
     <article id="karta" aria-labelledby="tytul">
       <h1 id="tytul">Ślub poza urzędem? Zwykle od&nbsp;czerwca do&nbsp;września</h1>
@@ -88,12 +99,13 @@
     <p class="wskazowka">Najedź kursorem na wykres (lub zaznacz go klawiszem Tab i użyj strzałek), aby zobaczyć liczbę ślubów w każdym miesiącu.</p>
     <button id="odtworz" type="button">▶ Odtwórz animację</button>
     <button id="pobierz" type="button">Pobierz grafikę PNG (1080×1350)</button>
-    <p class="wskazowka" style="margin-top:12px">Wersja do nagrania GIF-a (sama karta, animacja startuje automatycznie, kliknięcie lub spacja – od nowa): <a href="?nagranie=1">otwórz tryb nagrania</a>.</p>
   </section>
 
   <section class="pod">
-    <h2>Opis wykresu</h2>
-    <p id="opis"></p>
+    <details>
+      <summary>Opis wykresu</summary>
+      <p id="opis" style="margin-top:8px"></p>
+    </details>
   </section>
 
   <section class="pod">
@@ -133,6 +145,14 @@ if (NAGRANIE) {
   document.body.classList.add("nagranie");
   const dopasuj = () => { ramka.style.width = Math.floor(Math.min(innerWidth, innerHeight * 1080 / 1350)) + "px"; };
   dopasuj(); addEventListener("resize", dopasuj);
+}
+// Na zwykłej stronie karta ma „naturalny” rozmiar: najwyżej 600 px szerokości i mieści się w wysokości okna
+if (!NAGRANIE) {
+  const dopasujStrone = () => {
+    const dostepna = ramka.parentElement.clientWidth - 32;   // szerokość <main> bez marginesów
+    ramka.style.width = Math.floor(Math.min(dostepna, 600, (innerHeight - 40) * 1080 / 1350)) + "px";
+  };
+  dopasujStrone(); addEventListener("resize", dopasujStrone);
 }
 function skaluj() {
   const s = ramka.clientWidth / 1080;

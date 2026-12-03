@@ -18,6 +18,4 @@ Wizualizacje powstały w ramach listopadowego wyzwania w Klubie Języka Danych w
 | `docs/index.html` | strona: wykres, animacja, tabela |
 | `scripts/sprawdz_dane.py` | plik, który sprawdza poprawność danych przy aktualizacji |
 
-## Aktualizacja (np. dane za październik i listopad)
-
 Opracowanie: Klaudia Stano | jezykdanych.pl
