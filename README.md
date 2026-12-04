@@ -15,7 +15,9 @@ Wizualizacje powstały w ramach listopadowego wyzwania w Klubie Języka Danych w
 |---|---|
 | `docs/dane/lotnisko.csv` | dane do wykresu o pasażerach lotniska Poznań-Ławica (wykres 1) |
 | `docs/dane/sluby.csv` | dane do wykresów o ślubach (wykres 2 i 3) |
-| `docs/index.html` | strona: wykresy, animacje, opisy i tabele |
+| `docs/index.html` | treść strony: wprowadzenie, karty z tytułami i stopkami |
+| `docs/style.css` | wygląd: kolory Badam, karty, stopki, tryb nagrania |
+| `docs/wykresy.js` | wczytanie danych i rysowanie wykresów (D3.js); ustawienia na początku pliku |
 | `scripts/sprawdz_dane.py` | plik, który sprawdza poprawność danych przy aktualizacji |
 
 Opracowanie: Klaudia Stano | jezykdanych.pl
