@@ -288,7 +288,7 @@ wczytaj("dane/sluby.csv").then(wiersze => {
   const kon = n => odmiana(n, ["konkordatowy", "konkordatowe", "konkordatowych"]);
 
   document.getElementById("tytul2").innerHTML = `Latem ślubów <span class="cywilne">cywilnych</span><br>jest ${razy(krot("cywilne"))} więcej niż zimą,<br>` +
-    `a${NB}<span class="konkordatowe">kościelnych</span> ${razy(krot("konkordatowe"))} więcej`;
+    `a${NB}<span class="konkordatowe">kościelnych</span> aż ${razy(krot("konkordatowe"))} więcej`;
   document.getElementById("okres2").textContent = `Średnie wyniki z${NB}lat ${zakres}`;
   document.getElementById("metoda2").textContent =   // wyjaśnienie „2×” i „10×” z tytułu
     `Latem (cze–wrz) średnio w${NB}miesiącu: ${cLato}${NB}${sluby(cLato)} ${cyw(cLato)} i${NB}${kLato}${NB}${kon(kLato)}. ` +
