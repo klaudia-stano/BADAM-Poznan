@@ -280,12 +280,19 @@ wczytaj("dane/sluby.csv").then(wiersze => {
   const zakres = `${lata[0]}–${lata.at(-1)}`;
   const [cLato, cZima, kLato, kZima] = [["cywilne", SEZON], ["cywilne", ZIMA], ["konkordatowe", SEZON], ["konkordatowe", ZIMA]]
     .map(([k, mies]) => Math.round(okres(k, mies)));
+  // polska odmiana po liczbie: 1 ślub, 2–4 śluby (ale 12–14 ślubów), 5+ ślubów
+  const odmiana = (n, [jeden, kilka, wiele]) =>
+    n === 1 ? jeden : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? kilka : wiele;
+  const sluby = n => odmiana(n, ["ślub", "śluby", "ślubów"]);
+  const cyw = n => odmiana(n, ["cywilny", "cywilne", "cywilnych"]);
+  const kon = n => odmiana(n, ["konkordatowy", "konkordatowe", "konkordatowych"]);
 
   document.getElementById("tytul2").innerHTML = `Latem ślubów <span class="cywilne">cywilnych</span><br>jest ${razy(krot("cywilne"))} więcej niż zimą,<br>` +
     `a${NB}<span class="konkordatowe">kościelnych</span> ${razy(krot("konkordatowe"))} więcej`;
   document.getElementById("okres2").textContent = `Średnie wyniki z${NB}lat ${zakres}`;
   document.getElementById("metoda2").textContent =   // wyjaśnienie „2×” i „10×” z tytułu
-    `Średnio w${NB}miesiącu latem (cze–wrz) i${NB}zimą (gru–mar): cywilne ${cLato} i${NB}${cZima}, konkordatowe ${kLato} i${NB}${kZima}.`;
+    `Latem (cze–wrz) średnio w${NB}miesiącu: ${cLato}${NB}${sluby(cLato)} ${cyw(cLato)} i${NB}${kLato}${NB}${kon(kLato)}. ` +
+    `Zimą (gru–mar): ${cZima}${NB}${cyw(cZima)} i${NB}${kZima}${NB}${kon(kZima)}.`;
 
   const u = uklad(2);
   const y = d3.scaleLinear().domain([0, Math.ceil(d3.max(razem) / 50) * 50]).range([u.h, 0]);
